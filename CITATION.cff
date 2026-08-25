@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper below."
+title: "SemanticKinematics"
+type: software
+authors:
+  - family-names: Harms
+    given-names: Tanner D.
+repository-code: "https://github.com/TannerHarms/SemanticKinematics"
+license: MIT
+preferred-citation:
+  type: article
+  title: "Estimating Dynamic Flow Features in Groups of Tracked Objects"
+  authors:
+    - family-names: Harms
+      given-names: Tanner D.
+    - family-names: Brunton
+      given-names: Steven L.
+    - family-names: McKeon
+      given-names: Beverley J.
+  journal: "Physica D: Nonlinear Phenomena"
+  year: 2026
+  # TODO: add volume, pages, and the journal DOI at publication time.
+  identifiers:
+    - type: doi
+      value: "10.48550/arXiv.2408.16190"
+    - type: other
+      value: "arXiv:2408.16190"

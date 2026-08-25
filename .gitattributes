@@ -1,0 +1,17 @@
+* text=auto
+*.py text eol=lf
+*.md text
+*.yml text
+*.yaml text
+*.json text
+*.toml text
+*.cff text
+*.avi binary
+*.mp4 binary
+*.mov binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.pth binary
+*.nc binary
+*.parquet binary

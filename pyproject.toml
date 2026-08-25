@@ -1,0 +1,84 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "semantic-kinematics"
+version = "0.1.0"
+description = "Video to flow physics: object detection, tracking, and Lagrangian gradient regression for measuring dynamic flow features in groups of tracked objects."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Tanner Harms" }]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "pandas>=2.0",
+    "matplotlib>=3.8",
+    "opencv-python-headless>=4.8",
+    "scikit-image>=0.22",
+    "xarray>=2023.12",
+    "netcdf4>=1.6",
+    "pyarrow>=14",
+    "pyyaml>=6.0",
+    "pydantic>=2.5",
+    "torch>=2.6",
+    "torchvision>=0.21",
+    "platformdirs>=3.0",
+    "tqdm>=4.65",
+    "typer>=0.9",
+    # lgr is not on PyPI, and the PyPI name `lgr` belongs to an unrelated
+    # ICANN library, so this must stay a direct git reference. The SHA is the
+    # pushed tip of feature/nonlinear-lgr; re-pin to a release tag before
+    # publishing this package.
+    "lgr @ git+https://github.com/TannerHarms/Lagrangian-Gradient-Regression.git@2d8d8246e1658f310a0979c882500149ebec611d",
+]
+
+[project.optional-dependencies]
+sam = [
+    # Official Segment Anything, pinned by commit (the upstream repo is
+    # effectively frozen). The PyPI package `segment_anything` is not Meta's.
+    "segment-anything @ git+https://github.com/facebookresearch/segment-anything.git@dca509fe793f601edb92606367a655c15ac00fdf",
+]
+dev = ["pytest>=7", "pytest-cov", "ruff"]
+
+[project.scripts]
+semkin = "semantic_kinematics.cli:main"
+
+[project.urls]
+Repository = "https://github.com/TannerHarms/SemanticKinematics"
+Paper = "https://arxiv.org/abs/2408.16190"
+LGR = "https://github.com/TannerHarms/Lagrangian-Gradient-Regression"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/semantic_kinematics"]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["data", "legacy", "docs", "examples"]
+
+[tool.hatch.metadata]
+# Required for the direct git references above.
+allow-direct-references = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v --tb=short"
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+extend-exclude = ["legacy"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
