@@ -1,0 +1,11 @@
+example/*/
+*.jpg
+*.png
+*.gif
+*.avi
+*.mp4
+!example/*.avi
+!example/*.mp4
+__pycache__/
+detection/
+SAMmodels/

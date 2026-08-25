@@ -1,0 +1,189 @@
+{
+    "file_structure": {
+        "base_directory": "example",
+        "data_name": "00_NOAHSplitFlow_AllDebris_short.avi",
+        "parameters_id": "example",
+        "detection_directory": "00_NOAHSplitFlow_AllDebris_short",
+        "tracking_directory": "Mask-RCNN_model01_LabDebris_tiling400x400",
+        "lgr_directory": "simple_correlation",
+        "output_directory": "t[0.0, 2.0]_inc1_radialGaussian_lam10^-6"
+    },
+    "recording_parameters": {
+        "video_metadata": {
+            "frame_rate": 60,
+            "aperture": null,
+            "exposure_time": null,
+            "focal_length": "35mm",
+            "lens_model": null,
+            "camera_model": "Blackfly S USB3"
+        },
+        "camera_calibration_parameters": {
+            "calibration_path": null,
+            "camera_matrix": [
+                [
+                    1196.4942424297217,
+                    0.0,
+                    952.4251135113636
+                ],
+                [
+                    0.0,
+                    1195.976043467032,
+                    566.7364874505822
+                ],
+                [
+                    0.0,
+                    0.0,
+                    1.0
+                ]
+            ],
+            "distortion_coefficients": [
+                -0.25767585907232027,
+                0.12502300873470562,
+                0.00018014826704996646,
+                0
+            ],
+            "homography_matrix": [
+                [
+                    4.882208371558268e-06,
+                    -0.00033382507036761185,
+                    0.27418467518604783
+                ],
+                [
+                    0.0003154862703884696,
+                    -2.9843139302647612e-05,
+                    -0.23995335126171358
+                ],
+                [
+                    -6.103568333457415e-06,
+                    0.0001567227333210663,
+                    1.0
+                ]
+            ],
+            "center_translation": [
+                0.2735,
+                -0.24
+            ],
+            "rotation": [
+                [
+                    0,
+                    -1
+                ],
+                [
+                    1,
+                    0
+                ]
+            ]
+        }
+    },
+    "detection_parameters": {
+        "detection_model_parameters": {
+            "architecture": "Mask-RCNN",
+            "model_id": "model01_LabDebris",
+            "model_path": "models\\detection\\model01_LabDebris\\model_LabDebris_ResNet50BB_100Epochs.pth",
+            "model_weights_path": "models\\detection\\model01_LabDebris\\model_weights_LabDebris_ResNet50BB_100Epochs.pth",
+            "tags": null,
+            "device": "gpu"
+        },
+        "tiling_parameters": {
+            "pix_x": 400,
+            "pix_y": 400,
+            "overlap": 0.2
+        },
+        "detection_thresholds": {
+            "objectness_threshold": 0.8,
+            "mask_pixel_threshold": 175
+        }
+    },
+    "tracking_parameters": {
+        "min_track_length": 3,
+        "tracking_method": "simple_correlation",
+        "method_parameters": {
+            "bbox_crop_x": 0,
+            "bbox_crop_y": 0,
+            "search_added_pix": 75,
+            "xcorr_iterations": 1,
+            "velocity_threshold": 2000,
+            "acceleration_threshold": 15000,
+            "xcorr_coef_threshold": 0.95,
+            "nearness_threshold": 50
+        },
+        "smoothing_parameters": {
+            "median_filter": 5,
+            "gaussian_filter": 10
+        },
+        "merge_parameters": {
+            "merge": true,
+            "n_steps": 6,
+            "polynomial_order": 3,
+            "acc_threshold": 10000
+        }
+    },
+    "lgr_parameters": {
+        "regression_parameters": {
+            "flow_time_domain": [
+                0.0,
+                2.0
+            ],
+            "analysis_increment": 1,
+            "kNN": 15,
+            "regression_type": "radialGaussian",
+            "regularizer": 1e-06,
+            "metrics_list": [
+                "vorticity",
+                "ftle",
+                "lavd",
+                "dra",
+                "ftq"
+            ]
+        },
+        "kernel_parameters": {
+            "sigma": 0.03,
+            "l": null
+        }
+    },
+    "output_parameters": {
+        "sam_model_path": "C:\\Users\\Tanner\\Documents\\Code\\Matlab\\Shear_Layer_Collaboration_Round2\\Code\\ParticleDetectionNetwork\\ParticleDetectionNetwork\\CV4FlowStructures\\Models\\SAM\\sam_vit_h_4b8939.pth",
+        "sam_model_type": "vit_h",
+        "frame_offset": 0,
+        "mask_size_threshold": 10000,
+        "JPEG_quality": 90,
+        "output_framerate": null,
+        "parallel_processors": 50,
+        "colormaps": [
+            "bwr",
+            "gray2hot",
+            "gray2cool",
+            "highContrast_b2r_white",
+            "coolwarm"
+        ],
+        "clims": [
+            [
+                -7,
+                7
+            ],
+            [
+                0,
+                1.25
+            ],
+            [
+                0,
+                1
+            ],
+            [
+                -1,
+                1
+            ],
+            [
+                -1,
+                1
+            ]
+        ],
+        "interpolation_parameters": {
+            "kernel": "linear",
+            "smoothing": 0.02,
+            "neighbors": null,
+            "epsilon": null
+        },
+        "flow_mask": null
+    }
+}
