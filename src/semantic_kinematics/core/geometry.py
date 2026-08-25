@@ -49,6 +49,11 @@ def expand_bbox_xyxy(
     ``image_shape`` is ``(height, width)`` — the array shape of the frame.
     Returns integer pixel bounds suitable for slicing:
     ``frame[y0:y1, x0:x1]``.
+
+    Both edges truncate toward zero (``int()``), matching the legacy
+    template-crop arithmetic exactly — the correlation tracker's parity
+    with 2024 runs depends on this, so a fractional margin does NOT grow
+    the max edge until it accumulates past the next integer.
     """
     x0, y0, x1, y1 = np.asarray(bbox, dtype=np.float64)
     height, width = image_shape
@@ -56,10 +61,10 @@ def expand_bbox_xyxy(
     half_w, half_h = (x1 - x0) * factor / 2.0, (y1 - y0) * factor / 2.0
     out = np.array(
         [
-            np.clip(np.floor(cx - half_w), 0, width),
-            np.clip(np.floor(cy - half_h), 0, height),
-            np.clip(np.ceil(cx + half_w), 0, width),
-            np.clip(np.ceil(cy + half_h), 0, height),
+            np.clip(np.trunc(cx - half_w), 0, width),
+            np.clip(np.trunc(cy - half_h), 0, height),
+            np.clip(np.trunc(cx + half_w), 0, width),
+            np.clip(np.trunc(cy + half_h), 0, height),
         ],
         dtype=np.int64,
     )

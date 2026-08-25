@@ -61,6 +61,10 @@ class CorrelationConfig(pydantic.BaseModel):
     #: Reproduce the legacy omission of first-frame seeding (the
     #: ``initializeTrajectories`` result was discarded).
     legacy_no_seed: bool = False
+    #: Reproduce the legacy grayscale conversion, which applied BGR weights
+    #: to RGB frames (effectively 0.114R + 0.587G + 0.299B) — the channel
+    #: swap subtly shifts correlation surfaces on colored debris.
+    legacy_grayscale: bool = False
 
 
 def correlation_peak(
@@ -171,8 +175,12 @@ class SimpleCorrelationTracker(Tracker):
                 # Legacy skipped both processing and the per-step cull here.
                 continue
             if len(dets1) and len(dets2):
-                gray1 = cv2.cvtColor(frame1, cv2.COLOR_RGB2GRAY)
-                gray2 = cv2.cvtColor(frame2, cv2.COLOR_RGB2GRAY)
+                # legacy_grayscale: the original applied BGR2GRAY to frames
+                # stored as RGB, swapping the R/B weights.
+                code = (cv2.COLOR_BGR2GRAY if cfg.legacy_grayscale
+                        else cv2.COLOR_RGB2GRAY)
+                gray1 = cv2.cvtColor(frame1, code)
+                gray2 = cv2.cvtColor(frame2, code)
                 peaks = self._peak_candidates(gray1, gray2, dets1)
                 valid = self._validate(peaks, dets2, dt)
                 self._update_tracks(open_tracks, valid, index, dt)

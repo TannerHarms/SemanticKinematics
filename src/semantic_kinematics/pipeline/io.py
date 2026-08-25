@@ -108,9 +108,12 @@ def load_detections(path: Path) -> DetectionSet:
         n = int(sel.sum())
         masks = None
         if have_masks and n:
-            runs = [np.frombuffer(b, dtype=np.uint32)
-                    for b in data["mask_rle"][sel]]
-            masks = InstanceMasks(shape=frame_shape, rle=tuple(runs))
+            raw = data["mask_rle"][sel]
+            # A file where only some frames carry masks stores NULL rows for
+            # the rest; such frames round-trip as mask-less.
+            if all(b is not None for b in raw):
+                runs = [np.frombuffer(b, dtype=np.uint32) for b in raw]
+                masks = InstanceMasks(shape=frame_shape, rle=tuple(runs))
         frames.append(FrameDetections(
             frame_index=int(index),
             centroids_xy=np.column_stack([data["cx"][sel], data["cy"][sel]])

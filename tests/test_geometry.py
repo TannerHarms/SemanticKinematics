@@ -24,11 +24,21 @@ def test_shape_validation() -> None:
 
 
 def test_expand_bbox_grows_and_clips() -> None:
-    out = expand_bbox_xyxy(np.array([10, 10, 20, 20]), 1.1, (25, 100))
+    # 20-wide box, 10% margin = 2 px per side: comfortably integral.
+    out = expand_bbox_xyxy(np.array([10, 10, 30, 30]), 1.2, (35, 100))
     x0, y0, x1, y1 = out
-    assert x0 < 10 and y0 < 10 and x1 > 20
-    assert y1 <= 25 and x1 <= 100
+    assert x0 == 8 and y0 == 8 and x1 == 32
+    assert y1 == 32 and y1 <= 35
     assert out.dtype == np.int64
+
+
+def test_expand_bbox_truncates_like_legacy() -> None:
+    # Legacy int() truncation: a fractional margin does not move the max
+    # edge until it accumulates past the next integer (10-wide box, 5%
+    # margin = 0.5 px -> unchanged max edge, min edge drops by 1 via floor
+    # of 9.5 -> 9).
+    out = expand_bbox_xyxy(np.array([10, 10, 20, 20]), 1.1, (100, 100))
+    assert out.tolist() == [9, 9, 20, 20]
 
 
 def test_expand_bbox_identity_factor() -> None:

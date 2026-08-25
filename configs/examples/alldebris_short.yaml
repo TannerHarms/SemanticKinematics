@@ -3,9 +3,11 @@
 #
 # Translated from the legacy example parameters JSON
 # (legacy/example/00_NOAHSplitFlow_AllDebris_short_parameters_example.json).
-# Legacy-parity flags are ON here so results are comparable to the 2024
-# runs; new work should prefer world_y_up: true and
-# legacy_vorticity_sign: false.
+# Coordinate/sign parity with the 2024 runs is ON (world_y_up: false,
+# legacy_vorticity_sign: true, the legacy kernel). The tracker's fixed-bug
+# flags (legacy_peak_arithmetic, legacy_no_seed, legacy_grayscale,
+# legacy_fit_window) stay OFF — this example prefers the corrected
+# behavior; switch them on only for a strict 2024 reproduction.
 
 name: alldebris_short
 base_dir: ../..          # repo root, relative to this file
@@ -57,8 +59,11 @@ tracking:
     - {scheme: smooth, params: {median_filter: 5, gaussian_filter: 10}}
 
 kinematics:
-  flow_time_domain: [0.0, 2.0]
-  window_time: 1.0       # the legacy analysis_increment: the finite-time horizon
+  # The committed clip is 55 frames = 0.92 s at 60 fps, so the window must
+  # be shorter than that. (The legacy example assumed the full-length video
+  # with flow_time_domain [0, 2] and a 1 s window.)
+  flow_time_domain: null
+  window_time: 0.5       # the legacy analysis_increment: the finite-time horizon
   k_neighbors: 15
   regression:
     kind: legacy_radial_gaussian

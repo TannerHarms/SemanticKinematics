@@ -48,8 +48,12 @@ def to_trajectory_data(
     track is unobserved, with the corresponding ``observed_mask`` entry
     false. Tracks with fewer than two in-range samples cannot support a
     single deformation pair and are dropped (the legacy ``len(p.pos) > 1``
-    rule); the surviving ``track_id`` order is recorded in
-    ``metadata["track_ids"]`` so metric rows stay attributable.
+    rule) — and, matching the legacy filter ORDER, dropped tracks
+    contribute nothing to the union time axis either: a spurious
+    single-detection track must not insert a phantom time column that would
+    invalidate every deformation pair crossing it. The surviving
+    ``track_id`` order is recorded in ``metadata["track_ids"]`` so metric
+    rows stay attributable.
     """
     if tracks.frame_rate <= 0:
         raise ValueError(f"frame_rate must be positive, got {tracks.frame_rate}")
@@ -57,27 +61,13 @@ def to_trajectory_data(
         raise ValueError("TrackSet is empty; nothing to analyze")
 
     frame_rate = float(tracks.frame_rate)
-    all_frames = np.unique(np.concatenate([t.frames for t in tracks.tracks]))
-    # Convention: every time value in this module is `frame / frame_rate`,
-    # computed with the one shared float64 divide. Identical integer frames
-    # therefore produce bit-identical floats, so exact searchsorted matches
-    # are guaranteed; the isclose check below guards the contract.
-    times = all_frames.astype(np.float64) / frame_rate
-
     if t_range is not None:
         lo, hi = float(t_range[0]), float(t_range[1])
         if hi <= lo:
             raise ValueError(f"t_range must satisfy lo < hi, got {t_range}")
-        keep = (times >= lo) & (times <= hi)
-        times = times[keep]
-    if times.size < 2:
-        raise ValueError(
-            "fewer than two observation times remain after t_range clipping; "
-            "no deformation pair can be formed"
-        )
 
-    kept_ids: list[int] = []
-    rows: list[tuple[np.ndarray, np.ndarray]] = []  # (column indices, positions)
+    # Filter BEFORE building the time axis (legacy generateDF order).
+    kept: list[tuple[np.ndarray, np.ndarray, int]] = []  # (frames, pos, id)
     for track in tracks:
         track_times = track.frames.astype(np.float64) / frame_rate
         if t_range is None:
@@ -86,23 +76,35 @@ def to_trajectory_data(
             in_range = (track_times >= lo) & (track_times <= hi)
         if int(in_range.sum()) < 2:
             continue
-        sample_times = track_times[in_range]
+        kept.append((track.frames[in_range], track.positions[in_range],
+                     int(track.track_id)))
+    if not kept:
+        raise ValueError(
+            "no track has two or more samples inside the analysis time range"
+        )
+
+    all_frames = np.unique(np.concatenate([frames for frames, _, _ in kept]))
+    # Convention: every time value in this module is `frame / frame_rate`,
+    # computed with the one shared float64 divide. Identical integer frames
+    # therefore produce bit-identical floats, so exact searchsorted matches
+    # are guaranteed; the isclose check below guards the contract.
+    times = all_frames.astype(np.float64) / frame_rate
+
+    kept_ids: list[int] = []
+    rows: list[tuple[np.ndarray, np.ndarray]] = []  # (column indices, positions)
+    for frames, track_positions, track_id in kept:
+        sample_times = frames.astype(np.float64) / frame_rate
         cols = np.searchsorted(times, sample_times)
         if np.any(cols >= times.size) or not np.all(
             np.isclose(times[np.minimum(cols, times.size - 1)], sample_times,
                        rtol=1e-9, atol=0.0)
         ):
             raise RuntimeError(
-                f"track {track.track_id}: observed times failed to match the "
+                f"track {track_id}: observed times failed to match the "
                 "union time axis; frame/frame_rate conventions have diverged"
             )
-        kept_ids.append(int(track.track_id))
-        rows.append((cols, track.positions[in_range]))
-
-    if not rows:
-        raise ValueError(
-            "no track has two or more samples inside the analysis time range"
-        )
+        kept_ids.append(track_id)
+        rows.append((cols, track_positions))
 
     n_tracks = len(rows)
     positions = np.full((n_tracks, times.size, 2), np.nan, dtype=np.float64)

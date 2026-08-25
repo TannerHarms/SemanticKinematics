@@ -77,8 +77,9 @@ part of reproducing the paper. See [docs/models.md](docs/models.md) and
   git (enforced by a test).
 - Outputs: `artifacts/<run>/<stage>/<key>/` with a manifest per stage; see
   [docs/specs/pipeline_stages.md](docs/specs/pipeline_stages.md).
-- Model cache: `%LOCALAPPDATA%\semantic_kinematics` (Windows) /
-  `~/.cache/semantic_kinematics` (Linux); override `SEMKIN_CACHE_DIR`.
+- Model cache: `platformdirs.user_cache_dir("semantic_kinematics")` —
+  `%LOCALAPPDATA%\semantic_kinematics\semantic_kinematics\Cache` on Windows,
+  `~/.cache/semantic_kinematics` on Linux; override `SEMKIN_CACHE_DIR`.
   `SEMKIN_OFFLINE=1` forbids downloads.
 
 ## Testing

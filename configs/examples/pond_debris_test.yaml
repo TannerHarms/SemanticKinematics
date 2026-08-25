@@ -11,7 +11,9 @@ device: auto
 
 video:
   path: data/videos/2024-04-10_TurtlePonds_35mmLens_test.mp4
-  frame_rate: 20
+  # The legacy record for this clip (generateParameters.py) and the
+  # container metadata both say ~30 fps (Nikon D800, 30p).
+  frame_rate: 30
 
 calibration:
   world_y_up: false      # pixel-space analysis; keep sensor orientation

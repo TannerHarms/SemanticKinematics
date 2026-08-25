@@ -79,11 +79,18 @@ def viz(config: Path,
 @app.command()
 def validate(config: Path) -> None:
     """Validate a config (schema, registries, model availability). No compute."""
+    import importlib
+
     from semantic_kinematics.detect import get_detector
+    from semantic_kinematics.kinematics import get_window_metric
     from semantic_kinematics.models import is_cached
     from semantic_kinematics.track import get_tracker, get_transform
+    from semantic_kinematics.viz import get_renderer
 
     cfg = _load(config)
+    # Plugins register their schemes at import time, same as run_pipeline.
+    for module in cfg.plugins:
+        importlib.import_module(module)
     get_detector(cfg.detection.scheme).config_model.model_validate(
         cfg.detection.params
     )
@@ -92,6 +99,10 @@ def validate(config: Path) -> None:
     )
     for post in cfg.tracking.postprocess:
         get_transform(post.scheme).config_model.model_validate(post.params)
+    for metric in cfg.kinematics.metrics:
+        get_window_metric(metric)
+    for renderer in cfg.visualization.renderers:
+        get_renderer(renderer)
     if not cfg.video.path.is_file():
         raise typer.BadParameter(f"video not found: {cfg.video.path}")
     model = cfg.detection.params.get("model", {})

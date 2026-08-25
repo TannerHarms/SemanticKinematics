@@ -57,7 +57,18 @@ Gaussian kernel deliberately switched to unsquared weights).
 ## Legacy parity flags
 
 Fixed legacy bugs stay reproducible behind flags, all default-off:
-`legacy_peak_arithmetic`, `legacy_no_seed` (tracker),
+`legacy_peak_arithmetic`, `legacy_no_seed`, `legacy_grayscale` (tracker),
 `legacy_fit_window` (merge), `legacy_vorticity_sign` (kinematics),
-`world_y_up: false` (calibration). Paper-parity configs
-(`configs/examples/alldebris_short.yaml`) set them on.
+`world_y_up: false` (calibration). The shipped example config turns on the
+coordinate/sign parity flags only; the tracker bug flags stay off there
+and exist for strict 2024 reproductions.
+
+Two legacy behaviors were fixed *without* flags, deliberately:
+
+- Cross-tile mask union kept stale "ghost" entries for absorbed instances,
+  feeding duplicate detections to the tracker; the port emits only
+  surviving instances. Anyone diffing against legacy detection artifacts
+  must dedupe the legacy info against its final label image.
+- The merge transform measures candidate gaps in true frames rather than
+  observed-time-axis index steps; identical on dense data, more physical
+  when intermediate frames are absent from every track.

@@ -65,12 +65,31 @@ def _frame_rate(config: PipelineConfig, video) -> float:
             else video.fps)
 
 
+def _file_stamp(path) -> dict[str, int] | str | None:
+    """A cheap content proxy for config-referenced files (weights, masks).
+
+    Hashing paths alone would let an in-place file swap produce a stale
+    cache hit; size + mtime_ns catches that without hashing 175 MB of
+    weights on every run.
+    """
+    if path is None:
+        return None
+    try:
+        stat = Path(path).stat()
+    except OSError:
+        return "missing"
+    return {"size": stat.st_size, "mtime_ns": stat.st_mtime_ns}
+
+
 def _keys(config: PipelineConfig, fingerprint: str) -> dict[str, str]:
+    model = config.detection.params.get("model")
+    model_path = model.get("path") if isinstance(model, dict) else None
     detect = stage_key({
         "stage": "detect", "io_schema": IO_SCHEMA,
         "config": config.detection.model_dump(mode="json"),
         "video": fingerprint,
         "frame_rate": config.video.frame_rate,
+        "model_file": _file_stamp(model_path),
     })
     track = stage_key({
         "stage": "track", "io_schema": IO_SCHEMA,
@@ -88,6 +107,7 @@ def _keys(config: PipelineConfig, fingerprint: str) -> dict[str, str]:
         "config": config.visualization.model_dump(mode="json"),
         "upstream": [track, kinematics],
         "video": fingerprint,
+        "flow_mask_file": _file_stamp(config.visualization.flow_mask),
     })
     return {"detect": detect, "track": track,
             "kinematics": kinematics, "viz": viz}
@@ -167,10 +187,20 @@ def _run_viz(config: PipelineConfig, video, tracks_path: Path,
 
     sam_predictor_model = None
     if "sam_masks" in viz_cfg.renderers and viz_cfg.sam is not None:
-        from semantic_kinematics.models import build_sam, resolve_model
+        from semantic_kinematics.models import (
+            build_sam,
+            load_registry,
+            resolve_model,
+        )
 
+        model_type = viz_cfg.sam_model_type
+        if viz_cfg.sam.name is not None:
+            # The registry entry pinned next to the checkpoint wins over the
+            # generic config default; the two would otherwise drift apart.
+            entry = load_registry().get(viz_cfg.sam.name) or {}
+            model_type = entry.get("sam_model_type", model_type)
         sam_predictor_model = build_sam(
-            resolve_model(viz_cfg.sam), viz_cfg.sam_model_type,
+            resolve_model(viz_cfg.sam), model_type,
             device=resolve_device(config.device),
         )
 
@@ -201,6 +231,12 @@ def _run_viz(config: PipelineConfig, video, tracks_path: Path,
     for metric in metric_names:
         style = viz_cfg.metrics.get(metric, MetricStyle())
         values_all = dataset[f"metric_{metric}"].values
+        if not np.isfinite(values_all).any():
+            logger.warning(
+                "viz: metric %r has no finite values (0 windows, or all "
+                "particles invalid) — skipping its render", metric,
+            )
+            continue
         clim = auto_clim(values_all, metric, style.clim)
         cmap = matplotlib.colormaps[style.cmap]
         metric_dir = out_dir / metric

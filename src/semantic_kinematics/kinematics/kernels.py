@@ -19,7 +19,33 @@ from lgr.regression.pseudoinverse import PseudoinverseRegression
 
 from semantic_kinematics.config.models import RegressionConfig
 
-__all__ = ["LegacyRadialGaussianRegression", "build_regression"]
+__all__ = [
+    "LegacyRadialGaussianRegression",
+    "SafeGaussianKernelRegression",
+    "build_regression",
+]
+
+
+class SafeGaussianKernelRegression(GaussianKernelRegression):
+    """lgr's corrected Gaussian kernel, with crash-free degeneracy handling.
+
+    The unfloored weights ``exp(-r^2/2 sigma^2)`` underflow to exactly zero
+    beyond ~38.6 sigma; a neighbourhood where that leaves fewer than ``d``
+    effectively-weighted neighbours has a singular weighted gram, and lgr's
+    solve raises ``LinAlgError`` — aborting an entire pipeline run because
+    one particle drifted into isolation. Every other degeneracy in
+    ``fit_deformation`` becomes an invalid fit instead, so this subclass
+    maps the crash onto that same contract: a NaN matrix, which
+    ``fit_deformation`` marks invalid. (The legacy kernel is immune — its
+    ``+1e-5`` floor keeps the gram positive definite. TODO: upstream this
+    guard into lgr's ``solve_weighted_ridge``.)
+    """
+
+    def __call__(self, X0: np.ndarray, X1: np.ndarray) -> np.ndarray:
+        try:
+            return super().__call__(X0, X1)
+        except np.linalg.LinAlgError:
+            return np.full((X0.shape[0], X0.shape[0]), np.nan)
 
 
 class LegacyRadialGaussianRegression(RegressionKernel):
@@ -89,7 +115,7 @@ def build_regression(cfg: RegressionConfig) -> RegressionKernel:
     if cfg.kind == "pseudoinverse":
         return PseudoinverseRegression(regularization=cfg.regularization)
     if cfg.kind == "gaussian":
-        return GaussianKernelRegression(
+        return SafeGaussianKernelRegression(
             sigma=cfg.sigma, regularization=cfg.regularization
         )
     if cfg.kind == "legacy_radial_gaussian":

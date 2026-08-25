@@ -106,9 +106,11 @@ class TestToTrajectoryData:
             make_track(0, range(6), linear_positions(range(6))),
             make_track(1, range(2, 8), linear_positions(range(2, 8))),
         )
-        # Only frames 3 and 4 remain in range, but each track keeps both,
-        # so cut harder: a range containing a single frame time.
-        with pytest.raises(ValueError, match="fewer than two"):
+        # A range containing a single frame time: no track keeps two
+        # in-range samples. Since the phantom-column fix, per-track
+        # filtering happens before the axis is built, so this surfaces as
+        # the no-surviving-tracks error.
+        with pytest.raises(ValueError, match="two or more samples"):
             to_trajectory_data(
                 tracks, t_range=(3 / FRAME_RATE, 3 / FRAME_RATE + 1e-6)
             )
