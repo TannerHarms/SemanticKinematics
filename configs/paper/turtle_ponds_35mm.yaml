@@ -1,0 +1,67 @@
+# TurtlePonds 2024-04-10, 35 mm lens — the paper-1 production run.
+#
+# Parameters transcribed from the original run record
+# (E:\Data\TurtlePonds\24-04-10\35mmLens\video\2024-04-10_TurtlePonds_35mmLens\
+#  Finally_Correct_Calibration\2024-04-10_TurtlePonds_35mmLens_parameters_FT2sec.json),
+# including the "Finally_Correct_Calibration" homography (world units:
+# meters). Data paths are machine-local by necessity: the 138 MB video and
+# mask live on the experiment drive, not in this repo.
+
+name: turtle_ponds_35mm
+base_dir: ../..
+artifacts_dir: artifacts
+device: auto
+
+video:
+  path: E:\Data\TurtlePonds\24-04-10\35mmLens\video\2024-04-10_TurtlePonds_35mmLens.mp4
+  frame_rate: 30        # the legacy record's value (container says 29.97)
+
+calibration:
+  homography_matrix:
+    - [2.2235502187288388e-03, -5.352118571895859e-04, -1.4768390679334997]
+    - [4.7961963605291463e-04, 3.334732727295135e-03, -3.1968486671940504]
+    - [-1.1977828099747614e-05, 1.1595510891565487e-03, 0.9999999999999999]
+  world_y_up: false     # the homography already produces the 2024 world frame
+
+detection:
+  scheme: tiled_maskrcnn
+  params:
+    model: {name: maskrcnn_pond_debris}
+    tiling: {pix_x: 400, pix_y: 400, overlap: 0.25}
+    objectness_threshold: 0.9
+    mask_pixel_threshold: 175
+    save_masks: false
+
+tracking:
+  scheme: simple_correlation
+  min_track_length: 5
+  params:
+    search_added_pix: 75
+    xcorr_iterations: 1
+    velocity_threshold: 650
+    acceleration_threshold: 5000
+    xcorr_coef_threshold: 0.9
+    nearness_threshold: 15
+  postprocess:
+    # The 2024 run had no merge stage; smoothing runs in world space.
+    - {scheme: smooth, params: {median_filter: 5, gaussian_filter: 10}}
+
+kinematics:
+  flow_time_domain: [0.0, 62.0]
+  window_time: 8.0      # the "FT8sec" of the production outputs
+  k_neighbors: 25
+  regression: {kind: pseudoinverse, regularization: 1.0e-06}
+  metrics: [vort, ftle, lavd, dra]
+  legacy_vorticity_sign: true
+
+visualization:
+  renderers: [darken, field_overlay, dots]
+  image_format: png
+  mask_size_threshold: 3000
+  metrics:
+    vort: {cmap: bwr, clim: [-0.4, 0.4]}
+    ftle: {cmap: gray2hot, clim: [0.0, 0.08]}
+    lavd: {cmap: gray2cool, clim: [0.0, 1.5]}
+    dra:  {cmap: highContrast_b2r_white, clim: [-1.5, 1.5]}
+  field_interpolation: {kernel: linear, smoothing: 0.02}
+  flow_mask: E:\Data\TurtlePonds\24-04-10\35mmLens\FlowMask.png
