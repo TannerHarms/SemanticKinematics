@@ -23,6 +23,24 @@ def read_num_classes(state_dict: dict[str, Any]) -> int:
     return int(weight.shape[0])
 
 
+def read_architecture(state_dict: dict[str, Any]) -> str:
+    """Which torchvision Mask R-CNN variant a state_dict belongs to.
+
+    The v2 variant (torchvision >= 0.13) has a conv-FC box head and
+    BatchNorm throughout; v1 has the fc6/fc7 box head. The key names are
+    unambiguous — the fine-tuned paper models turned out to be v2, which is
+    why this is detected rather than assumed.
+    """
+    if "roi_heads.box_head.fc6.weight" in state_dict:
+        return "maskrcnn_resnet50_fpn"
+    if "roi_heads.box_head.0.0.weight" in state_dict:
+        return "maskrcnn_resnet50_fpn_v2"
+    raise ValueError(
+        "unrecognized Mask R-CNN state_dict: neither the v1 fc6 head nor "
+        "the v2 conv-FC head is present"
+    )
+
+
 def build_maskrcnn(
     weights_path: Path | str,
     *,
@@ -32,12 +50,16 @@ def build_maskrcnn(
 ):
     """A torchvision Mask R-CNN ResNet50-FPN in eval mode with loaded weights.
 
-    ``num_classes`` defaults to whatever the state_dict encodes.
-    ``builder_kwargs`` pass through to ``maskrcnn_resnet50_fpn`` (the escape
+    ``num_classes`` defaults to whatever the state_dict encodes, and the
+    v1/v2 architecture variant is detected from the state_dict keys.
+    ``builder_kwargs`` pass through to the torchvision builder (the escape
     hatch for checkpoints trained with non-default constructor arguments).
     """
     import torch
-    from torchvision.models.detection import maskrcnn_resnet50_fpn
+    from torchvision.models.detection import (
+        maskrcnn_resnet50_fpn,
+        maskrcnn_resnet50_fpn_v2,
+    )
 
     state_dict = torch.load(weights_path, weights_only=True, map_location="cpu")
     encoded = read_num_classes(state_dict)
@@ -48,7 +70,11 @@ def build_maskrcnn(
             f"config says num_classes={num_classes} but the state_dict at "
             f"{weights_path} encodes {encoded}"
         )
-    model = maskrcnn_resnet50_fpn(
+    architecture = read_architecture(state_dict)
+    builder = (maskrcnn_resnet50_fpn_v2
+               if architecture == "maskrcnn_resnet50_fpn_v2"
+               else maskrcnn_resnet50_fpn)
+    model = builder(
         weights=None, weights_backbone=None, num_classes=num_classes,
         **builder_kwargs,
     )
@@ -57,8 +83,8 @@ def build_maskrcnn(
     if device is not None:
         model.to(device)
     logger.info(
-        "built maskrcnn_resnet50_fpn (num_classes=%d) from %s",
-        num_classes, weights_path,
+        "built %s (num_classes=%d) from %s",
+        architecture, num_classes, weights_path,
     )
     return model
 

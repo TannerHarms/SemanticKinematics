@@ -10,6 +10,7 @@ are always built from code and loaded from state_dicts with
 
 from semantic_kinematics.models.builders import build_maskrcnn, build_sam
 from semantic_kinematics.models.download import (
+    builder_kwargs_for,
     cache_dir,
     fetch,
     import_local,
@@ -22,6 +23,7 @@ from semantic_kinematics.models.download import (
 __all__ = [
     "build_maskrcnn",
     "build_sam",
+    "builder_kwargs_for",
     "cache_dir",
     "fetch",
     "import_local",

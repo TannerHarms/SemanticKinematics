@@ -79,12 +79,16 @@ class TiledMaskRCNNDetector(Detector):
     def _ensure_model(self):
         """Resolve weights and build the network once, on first use."""
         if self._model is None:
-            from semantic_kinematics.models import build_maskrcnn, resolve_model
+            from semantic_kinematics.models import (
+                build_maskrcnn,
+                builder_kwargs_for,
+                resolve_model,
+            )
 
             spec: ModelSpec = self.config.model
             weights = resolve_model(spec)
             self._model = build_maskrcnn(
-                weights, device=self.device, **spec.options
+                weights, device=self.device, **builder_kwargs_for(spec)
             )
         return self._model
 

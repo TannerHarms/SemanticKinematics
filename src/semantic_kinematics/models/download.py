@@ -49,7 +49,7 @@ def cache_dir() -> Path:
 def load_registry() -> dict[str, dict[str, Any]]:
     """The shipped model registry: name -> entry."""
     text = (resources.files("semantic_kinematics.models") / "registry.json") \
-        .read_text(encoding="utf-8")
+        .read_text(encoding="utf-8-sig")
     data = json.loads(text)
     if data.get("schema_version") != 1:
         raise ValueError(f"unknown registry schema_version {data.get('schema_version')}")
@@ -172,6 +172,21 @@ def import_local(name: str, source: Path) -> Path:
     shutil.copyfile(source, dest)
     logger.info("imported %s -> %s", source, dest)
     return dest
+
+
+def builder_kwargs_for(spec: ModelSpec) -> dict[str, Any]:
+    """Constructor kwargs for a spec: registry-recorded, spec.options on top.
+
+    The paper detectors were trained with non-default inference settings
+    (min_size 256, rpn_score_thresh 0.75, ...) extracted from the original
+    pickles and pinned in the registry; reproducing them is part of
+    reproducing the paper.
+    """
+    kwargs: dict[str, Any] = {}
+    if spec.name is not None:
+        kwargs.update(_entry(spec.name).get("builder_kwargs") or {})
+    kwargs.update(spec.options)
+    return kwargs
 
 
 def resolve_model(spec: ModelSpec) -> Path:

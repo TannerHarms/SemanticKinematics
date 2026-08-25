@@ -15,13 +15,14 @@ video ──> detect (tiled Mask R-CNN) ──> track (cross-correlation) ──
 ```
 
 The pipeline is config-driven (one YAML file per experiment), every stage is
-individually runnable and cached, and detection/tracking schemes are pluggable
-registries — a custom detector is ~10 lines of code.
+individually runnable and cached under content-hash keys, and
+detection/tracking schemes are pluggable registries — a custom detector is
+~10 lines of code (see `semantic_kinematics.detect.Detector`).
 
 ## Status
 
-Under active modernization from the original research code. Interfaces may
-shift until v0.1.0 is tagged.
+Modernized from the original research code (kept verbatim under `legacy/`
+until the parity review completes). Interfaces may shift until v0.1.0.
 
 ## Installation
 
@@ -33,11 +34,12 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
 # ... or CPU-only
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 
-pip install semantic-kinematics    # (not yet on PyPI; for now: pip install -e . from a clone)
-pip install "semantic-kinematics[sam]"   # optional: SAM-based render overlays
+pip install -e .            # from a clone (not yet on PyPI)
+pip install -e ".[sam]"     # optional: SAM-based render overlays (2.45 GB checkpoint)
 ```
 
-The `lgr` dependency installs from GitHub automatically (it is not on PyPI).
+The `lgr` dependency installs from GitHub automatically (it is not on PyPI —
+the PyPI package named `lgr` is an unrelated library).
 
 ## Quickstart
 
@@ -46,15 +48,59 @@ semkin models fetch maskrcnn_lab_debris
 semkin run configs/examples/alldebris_short.yaml
 ```
 
-<!-- TODO(P7): model zoo table generated from the registry; artifact layout;
-     cache locations (SEMKIN_CACHE_DIR); development setup; full docs. -->
+or `python examples/quickstart.py`. Useful commands: `semkin validate <cfg>`
+(schema + registry + model checks, no compute), `semkin info <cfg>` (stage
+keys and cache status), `semkin registry` (everything pluggable),
+`semkin run -f track <cfg>` (force one stage and downstream).
+
+## Model zoo
+
+Weights are GitHub Release assets (tag `models-v1`), fetched on demand into
+a local cache and SHA256-verified. `semkin models list` shows cache status.
+
+| Name | Architecture | Domain | Epochs |
+|---|---|---|---|
+| `maskrcnn_pond_debris` | Mask R-CNN ResNet50-FPN **v2** | field pond debris (TurtlePonds, 35 mm) | 150 |
+| `maskrcnn_lab_debris` | Mask R-CNN ResNet50-FPN **v2** | lab debris (SplitFlow) | 100 |
+| `maskrcnn_sheep_flow` | Mask R-CNN ResNet50-FPN **v2** | sheep herds (aerial) | 100 |
+| `sam_vit_h` | SAM ViT-H | stock upstream checkpoint (Meta CDN) | — |
+
+Each registry entry pins the training-time inference settings
+(`builder_kwargs`) recovered from the original models — reproducing them is
+part of reproducing the paper. See [docs/models.md](docs/models.md) and
+[docs/specs/model_registry.md](docs/specs/model_registry.md).
+
+## Data and outputs
+
+- Committed: two small fixture clips (`data/videos/`) and 44 hand-annotated
+  training frames (`data/annotations/turtle_ponds/`). Nothing bigger enters
+  git (enforced by a test).
+- Outputs: `artifacts/<run>/<stage>/<key>/` with a manifest per stage; see
+  [docs/specs/pipeline_stages.md](docs/specs/pipeline_stages.md).
+- Model cache: `%LOCALAPPDATA%\semantic_kinematics` (Windows) /
+  `~/.cache/semantic_kinematics` (Linux); override `SEMKIN_CACHE_DIR`.
+  `SEMKIN_OFFLINE=1` forbids downloads.
 
 ## Testing
 
 ```bash
-pytest              # fast suite
-pytest --runslow    # adds model-inference and render tests (needs cached models)
+pytest              # fast suite: unit tests + synthetic end-to-end pipeline
+pytest --runslow    # adds real model inference (needs cached models)
 ```
+
+See [docs/specs/testing.md](docs/specs/testing.md).
+
+## Development
+
+```powershell
+# Windows: creates the venv OUTSIDE OneDrive, installs CUDA torch,
+# this package editable, and the local lgr checkout editable.
+scripts\dev_setup.ps1              # or -Torch cpu
+```
+
+Point your IDE at `%LOCALAPPDATA%\venvs\semkin\Scripts\python.exe`.
+Lint with `ruff check src tests examples`. House conventions mirror the lgr
+repo; see [docs/specs/index.md](docs/specs/index.md).
 
 ## Citation
 
