@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "models": {
+    "maskrcnn_pond_debris": {
+      "kind": "maskrcnn_state_dict",
+      "architecture": "torchvision:maskrcnn_resnet50_fpn",
+      "num_classes": 2,
+      "filename": "model_weights_TurtlePonds_ResNet50BB_150Epochs.pth",
+      "url": "https://github.com/TannerHarms/SemanticKinematics/releases/download/models-v1/model_weights_TurtlePonds_ResNet50BB_150Epochs.pth",
+      "sha256": "1e26b53a9501099df456fc96b56114038374884a9bcdc5118b50811df74cc8ae",
+      "size_bytes": 183935743,
+      "domain": "field pond debris (TurtlePonds 2024-04-10, 35 mm lens)",
+      "epochs": 150,
+      "training_data": "data/annotations/turtle_ponds"
+    },
+    "maskrcnn_lab_debris": {
+      "kind": "maskrcnn_state_dict",
+      "architecture": "torchvision:maskrcnn_resnet50_fpn",
+      "num_classes": 2,
+      "filename": "model_weights_LabDebris_ResNet50BB_100Epochs.pth",
+      "url": "https://github.com/TannerHarms/SemanticKinematics/releases/download/models-v1/model_weights_LabDebris_ResNet50BB_100Epochs.pth",
+      "sha256": "7b43562f9f07ae28ce4b5511cd2a14609787392a6790f73127d7df4c18a47759",
+      "size_bytes": 183935743,
+      "domain": "lab debris (SplitFlow experiment)",
+      "epochs": 100,
+      "training_data": null
+    },
+    "maskrcnn_sheep_flow": {
+      "kind": "maskrcnn_state_dict",
+      "architecture": "torchvision:maskrcnn_resnet50_fpn",
+      "num_classes": 2,
+      "filename": "model_weights_SheepFlow_ResNet50BB_100Epochs.pth",
+      "url": "https://github.com/TannerHarms/SemanticKinematics/releases/download/models-v1/model_weights_SheepFlow_ResNet50BB_100Epochs.pth",
+      "sha256": "af5d19ea299e9093a653773ba8f1aaed79bbcc053da5512b7d6d8c156e9a995c",
+      "size_bytes": 183935743,
+      "domain": "sheep herds (aerial footage)",
+      "epochs": 100,
+      "training_data": null
+    },
+    "sam_vit_h": {
+      "kind": "sam_checkpoint",
+      "sam_model_type": "vit_h",
+      "filename": "sam_vit_h_4b8939.pth",
+      "url": "https://dl.fbaipublicfiles.com/segment_anything/sam_vit_h_4b8939.pth",
+      "sha256": "a7bf3b02f3ebf1267aba913ff637d9a2d5c33d3173bb679e46d9f338c26f262e",
+      "size_bytes": 2564550879,
+      "domain": "stock upstream Segment Anything ViT-H (Meta CDN, never vendored)",
+      "epochs": null,
+      "training_data": null
+    }
+  }
+}

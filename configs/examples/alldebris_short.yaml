@@ -1,0 +1,83 @@
+# The canonical quickstart: lab debris in the SplitFlow experiment,
+# 6 MB clip committed at data/videos/AllDebris_short.avi.
+#
+# Translated from the legacy example parameters JSON
+# (legacy/example/00_NOAHSplitFlow_AllDebris_short_parameters_example.json).
+# Legacy-parity flags are ON here so results are comparable to the 2024
+# runs; new work should prefer world_y_up: true and
+# legacy_vorticity_sign: false.
+
+name: alldebris_short
+base_dir: ../..          # repo root, relative to this file
+artifacts_dir: artifacts
+device: auto
+
+video:
+  path: data/videos/AllDebris_short.avi
+  frame_rate: 60
+
+calibration:
+  camera_matrix:
+    - [1196.4942424297217, 0.0, 952.4251135113636]
+    - [0.0, 1195.976043467032, 566.7364874505822]
+    - [0.0, 0.0, 1.0]
+  distortion_coefficients:
+    [-0.25767585907232027, 0.12502300873470562, 0.00018014826704996646, 0.0]
+  homography_matrix:
+    - [4.882208371558268e-06, -3.3382507036761185e-04, 0.27418467518604783]
+    - [3.154862703884696e-04, -2.9843139302647612e-05, -0.23995335126171358]
+    - [-6.103568333457415e-06, 1.567227333210663e-04, 1.0]
+  rotation:
+    - [0.0, -1.0]
+    - [1.0, 0.0]
+  center_translation: [0.2735, -0.24]
+  world_y_up: false      # legacy parity: keep the 2024 world coordinates
+
+detection:
+  scheme: tiled_maskrcnn
+  params:
+    model: {name: maskrcnn_lab_debris}
+    tiling: {pix_x: 400, pix_y: 400, overlap: 0.2}
+    objectness_threshold: 0.8
+    mask_pixel_threshold: 175
+    save_masks: false
+
+tracking:
+  scheme: simple_correlation
+  min_track_length: 3
+  params:
+    search_added_pix: 75
+    xcorr_iterations: 1
+    velocity_threshold: 2000
+    acceleration_threshold: 15000
+    xcorr_coef_threshold: 0.95
+    nearness_threshold: 50
+  postprocess:
+    - {scheme: merge, params: {n_steps: 6, polynomial_order: 3, acc_threshold: 10000}}
+    - {scheme: smooth, params: {median_filter: 5, gaussian_filter: 10}}
+
+kinematics:
+  flow_time_domain: [0.0, 2.0]
+  window_time: 1.0       # the legacy analysis_increment: the finite-time horizon
+  k_neighbors: 15
+  regression:
+    kind: legacy_radial_gaussian
+    sigma: 0.03
+    regularization: 1.0e-06
+  metrics: [vort, ftle, lavd, dra, ftq]
+  legacy_vorticity_sign: true
+
+visualization:
+  # sam_masks needs the [sam] extra and a 2.45 GB checkpoint; the default
+  # render uses dot markers instead. To enable: add sam_masks to renderers.
+  sam: {name: sam_vit_h}
+  mask_size_threshold: 10000
+  renderers: [darken, field_overlay, dots]
+  image_format: png
+  metrics:
+    vort: {cmap: bwr, clim: [-7.0, 7.0]}
+    ftle: {cmap: gray2hot, clim: [0.0, 1.25]}
+    lavd: {cmap: gray2cool, clim: [0.0, 1.0]}
+    dra:  {cmap: highContrast_b2r_white, clim: [-1.0, 1.0]}
+    ftq:  {cmap: coolwarm, clim: [-1.0, 1.0]}
+  field_interpolation: {kernel: linear, smoothing: 0.02}

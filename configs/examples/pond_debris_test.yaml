@@ -1,0 +1,58 @@
+# TurtlePonds smoke test: the 5 MB test clip with the pond-debris detector.
+# Parameters follow the 2024 production run naming (KNN25, no kernel,
+# flow time 8 s), scaled down to the short clip. No camera calibration is
+# committed for this lens yet, so world coordinates = sensor pixels; the
+# full-video reproduction will add the homography.
+
+name: pond_debris_test
+base_dir: ../..
+artifacts_dir: artifacts
+device: auto
+
+video:
+  path: data/videos/2024-04-10_TurtlePonds_35mmLens_test.mp4
+  frame_rate: 20
+
+calibration:
+  world_y_up: false      # pixel-space analysis; keep sensor orientation
+
+detection:
+  scheme: tiled_maskrcnn
+  params:
+    model: {name: maskrcnn_pond_debris}
+    tiling: {pix_x: 500, pix_y: 500, overlap: 0.25}
+    objectness_threshold: 0.9
+    mask_pixel_threshold: 175
+    save_masks: false
+
+tracking:
+  scheme: simple_correlation
+  min_track_length: 3
+  params:
+    search_added_pix: 100
+    xcorr_iterations: 1
+    velocity_threshold: 3000
+    acceleration_threshold: 20000
+    xcorr_coef_threshold: 0.9
+    nearness_threshold: 15
+  postprocess:
+    - {scheme: smooth, params: {median_filter: 5, gaussian_filter: 10}}
+
+kinematics:
+  window_time: 2.0       # short clip; the production run used 8 s
+  k_neighbors: 25
+  regression: {kind: pseudoinverse, regularization: 1.0e-06}
+  metrics: [vort, ftle, lavd, dra]
+  legacy_vorticity_sign: true
+
+visualization:
+  sam: {name: sam_vit_h}
+  mask_size_threshold: 5000
+  renderers: [darken, field_overlay, dots]
+  image_format: png
+  metrics:
+    vort: {cmap: bwr, clim: [-0.65, 0.65]}
+    ftle: {cmap: gray2hot, clim: [0.0, 0.125]}
+    lavd: {cmap: gray2cool, clim: [0.0, 0.7]}
+    dra:  {cmap: highContrast_b2r_white, clim: [-0.8, 0.8]}
+  field_interpolation: {kernel: linear, smoothing: 0.02}

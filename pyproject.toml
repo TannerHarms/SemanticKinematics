@@ -30,6 +30,7 @@ dependencies = [
     "xarray>=2023.12",
     "netcdf4>=1.6",
     "pyarrow>=14",
+    "pillow>=10",
     "pyyaml>=6.0",
     "pydantic>=2.5",
     "torch>=2.6",
@@ -82,3 +83,7 @@ extend-exclude = ["legacy"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM"]
 ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# typer's API is function calls in argument defaults.
+"src/semantic_kinematics/cli.py" = ["B008"]
