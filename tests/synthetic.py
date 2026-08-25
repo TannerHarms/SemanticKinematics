@@ -49,10 +49,15 @@ def make_blob_video(
     fps: float = 10.0,
     blob_sigma: float = 3.0,
     amplitude: int = 255,
+    noise: float = 8.0,
 ) -> Path:
     """Write an MJPG AVI of bright Gaussian blobs at programmed positions.
 
     ``positions_at(t)`` returns (N, 2) sensor (x, y) at time ``t`` seconds.
+    ``noise`` adds per-frame Gaussian background noise (seeded by frame
+    index): a pure black background is adversarial for TM_CCORR_NORMED
+    (near-zero variance regions make normalized correlation spike on
+    compression noise), which real footage never exhibits.
     """
     import cv2
 
@@ -65,7 +70,9 @@ def make_blob_video(
     yy, xx = np.mgrid[0:height, 0:width]
     try:
         for i in range(n_frames):
-            frame = np.zeros((height, width), dtype=np.float64)
+            rng = np.random.default_rng(i)
+            frame = np.abs(rng.normal(0.0, noise, (height, width))) \
+                if noise > 0 else np.zeros((height, width))
             for x, y in positions_at(i / fps):
                 frame += amplitude * np.exp(
                     -((xx - x) ** 2 + (yy - y) ** 2) / (2 * blob_sigma**2)

@@ -44,7 +44,10 @@ def run_dir(tmp_path_factory) -> Path:
         "tracking": {
             "scheme": "simple_correlation",
             "min_track_length": 3,
-            "params": {"search_added_pix": 30, "velocity_threshold": 500,
+            # search_added_pix must stay well under the 28 px blob spacing:
+            # the blobs are identical Gaussians, and a window that reaches a
+            # neighbor makes TM_CCORR_NORMED associations ambiguous.
+            "params": {"search_added_pix": 8, "velocity_threshold": 500,
                        "acceleration_threshold": 5000,
                        "xcorr_coef_threshold": 0.8,
                        "nearness_threshold": 12},
@@ -81,11 +84,11 @@ def test_full_pipeline(run_dir: Path) -> None:
     dataset = load_kinematics(result.dirs["kinematics"] / "kinematics.nc")
     vort = dataset["metric_vort"].values
     finite = np.isfinite(vort)
-    assert finite.any(), "some vorticity values must be produced"
-    # Rigid rotation at OMEGA: vorticity ~ 2*OMEGA. Detection/tracking noise
-    # is real; require the median to land within 20%.
+    assert finite.mean() > 0.9, "clean tracking should give near-full validity"
+    # Rigid rotation at OMEGA: vorticity ~ 2*OMEGA (standard sign; these are
+    # literal pixel coordinates, so no flip is involved).
     median = np.nanmedian(vort[finite])
-    assert median == pytest.approx(2 * OMEGA, rel=0.2)
+    assert median == pytest.approx(2 * OMEGA, rel=0.05)
 
     rendered = list((result.dirs["viz"]).rglob("im_*.png"))
     assert rendered, "viz stage should write frames"

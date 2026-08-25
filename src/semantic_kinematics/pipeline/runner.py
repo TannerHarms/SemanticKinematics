@@ -181,7 +181,8 @@ def _run_viz(config: PipelineConfig, video, tracks_path: Path,
         mask_img = cv2.imread(str(viz_cfg.flow_mask), cv2.IMREAD_GRAYSCALE)
         if mask_img is None:
             raise FileNotFoundError(viz_cfg.flow_mask)
-        flow_mask = mask_img > 127
+        # Legacy flow masks are 0/255 grayscale; nonzero means in-flow.
+        flow_mask = mask_img > 0
 
     frame_rate = sensor.frame_rate
     calibration = config.calibration.to_model(frame_rate)
@@ -223,6 +224,11 @@ def _run_viz(config: PipelineConfig, video, tracks_path: Path,
                 values.append(values_all[p, w])
             if not positions:
                 continue
+            predictor = None
+            if sam_predictor_model is not None:
+                from semantic_kinematics.viz.sam_overlay import make_predictor
+
+                predictor = make_predictor(sam_predictor_model, frame_rgb)
             ctx = RenderContext(
                 frame_index=frame_index,
                 frame_rgb=frame_rgb,
@@ -233,7 +239,7 @@ def _run_viz(config: PipelineConfig, video, tracks_path: Path,
                 clim=clim,
                 calibration=calibration,
                 flow_mask=flow_mask,
-                sam_predictor=sam_predictor_model,
+                sam_predictor=predictor,
                 config=viz_cfg,
             )
             image = render_frame(frame_rgb, ctx, viz_cfg.renderers)

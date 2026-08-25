@@ -5,6 +5,9 @@ threshold detector used as the test workhorse). Register your own with
 :func:`register_detector` — see ``Detector`` for the ~10-line recipe.
 """
 
+# Import built-ins so they self-register.
+from semantic_kinematics.detect import blob as _blob  # noqa: E402, F401
+from semantic_kinematics.detect import maskrcnn as _maskrcnn  # noqa: E402, F401
 from semantic_kinematics.detect.base import (
     Detector,
     build_detector,
@@ -12,10 +15,6 @@ from semantic_kinematics.detect.base import (
     register_detector,
     registered_detectors,
 )
-
-# Import built-ins so they self-register.
-from semantic_kinematics.detect import blob as _blob  # noqa: E402, F401
-from semantic_kinematics.detect import maskrcnn as _maskrcnn  # noqa: E402, F401
 
 __all__ = [
     "Detector",
