@@ -69,6 +69,9 @@ def main() -> int:
     t0 = float(board["t0"])
     window = float(board["window"])
     x0 = board["x0"]
+    # Field tracers = every tracer touching the window (no dropout); the
+    # composed quantities and highlights live on the persistent subset x0.
+    x_field = board["x_field"] if "x_field" in board else x0  # noqa: SIM401 -- NpzFile has no .get()
     calibration = config.calibration.to_model(fps)
     flow_mask = cv2.imread(str(config.visualization.flow_mask),
                            cv2.IMREAD_GRAYSCALE) > 0
@@ -81,11 +84,12 @@ def main() -> int:
                 f"k = {int(board['k'])}")
 
     plot_field_map(
-        x0, board[f"{winner}__vort_mean"], calibration, flow_mask,
+        x_field, board[f"{winner}__vort_mean"], calibration, flow_mask,
         label=r"window-mean vorticity $\omega$ (1/s)", cmap="bwr",
         clim=(-0.4, 0.4), vortex_mask=vortex_mask, ridge_mask=ridge_mask,
-        vortex_boundaries=hulls, flip_y=flip,
+        vortex_boundaries=hulls, highlight_positions=x0, flip_y=flip,
         title=f"Vorticity — {subtitle}",
+        tracer_size=8.0,
         out_path=out_dir / "hero_vorticity",
     )
 
@@ -185,10 +189,11 @@ def main() -> int:
 
     # --- GP posterior uncertainty map ---------------------------------------
     sigma = board["sigma_ftle_mid"]
+    x_sigma = board["x_mid"] if "x_mid" in board else x0  # noqa: SIM401 -- NpzFile has no .get()
     if np.isfinite(sigma).sum() >= 4:
         hi = float(np.nanpercentile(sigma[np.isfinite(sigma)], 98))
         plot_field_map(
-            x0, sigma, calibration, flow_mask,
+            x_sigma, sigma, calibration, flow_mask,
             label=r"GP posterior FTLE uncertainty $\sigma_\mathrm{FTLE}$ (1/s)",
             cmap="viridis", clim=(0.0, hi), flip_y=flip,
             title=f"GP uncertainty (central interval) — {subtitle}",

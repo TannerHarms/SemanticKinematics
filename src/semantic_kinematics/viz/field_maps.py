@@ -159,6 +159,7 @@ def plot_field_map(
     vortex_mask: np.ndarray | None = None,
     ridge_mask: np.ndarray | None = None,
     vortex_boundaries: list[np.ndarray] | None = None,
+    highlight_positions: np.ndarray | None = None,
     flip_y: bool = False,
     title: str | None = None,
     tracer_size: float = 14.0,
@@ -171,7 +172,9 @@ def plot_field_map(
     """Interpolated field + tracers colored by their estimated values.
 
     ``vortex_mask`` / ``ridge_mask`` are per-tracer booleans; flagged
-    tracers get highlight rings (black = vortex, magenta = ridge).
+    tracers get highlight rings (black = vortex, magenta = ridge). They
+    align with ``highlight_positions`` when given (the composed-tracer
+    subset can differ from the field tracers), else with ``positions_world``.
     ``vortex_boundaries`` are optional world-space polylines drawn as the
     vortex outlines.
     """
@@ -217,9 +220,13 @@ def plot_field_map(
                linewidths=0.3, zorder=5)
 
     handles = []
+    ring_pts = (highlight_positions * y_sign
+                if highlight_positions is not None else pts)
+    ring_ok = (np.ones(len(ring_pts), dtype=bool)
+               if highlight_positions is not None else finite)
     if vortex_mask is not None and vortex_mask.any():
-        sel = vortex_mask & finite
-        ax.scatter(pts[sel, 0], pts[sel, 1], facecolors="none",
+        sel = vortex_mask & ring_ok
+        ax.scatter(ring_pts[sel, 0], ring_pts[sel, 1], facecolors="none",
                    edgecolors="black", linewidths=1.4,
                    s=tracer_size * 4.5, zorder=6)
         handles.append(Line2D([], [], marker="o", linestyle="none",
@@ -227,8 +234,8 @@ def plot_field_map(
                               markeredgewidth=1.4, markersize=9,
                               label="vortex (LAVD criterion)"))
     if ridge_mask is not None and ridge_mask.any():
-        sel = ridge_mask & finite
-        ax.scatter(pts[sel, 0], pts[sel, 1], facecolors="none",
+        sel = ridge_mask & ring_ok
+        ax.scatter(ring_pts[sel, 0], ring_pts[sel, 1], facecolors="none",
                    edgecolors="magenta", linewidths=1.4, marker="D",
                    s=tracer_size * 4.0, zorder=6)
         handles.append(Line2D([], [], marker="D", linestyle="none",

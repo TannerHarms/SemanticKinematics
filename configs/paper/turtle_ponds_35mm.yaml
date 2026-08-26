@@ -43,7 +43,11 @@ tracking:
     xcorr_coef_threshold: 0.9
     nearness_threshold: 15
   postprocess:
-    # The 2024 run had no merge stage; smoothing runs in world space.
+    # Merge values from the Trajecotry_Merging 2024 run record: polynomial
+    # extrapolation joins fragments whose predicted continuation lands on
+    # another track within the acceleration gate. Smoothing runs in world
+    # space, after calibration, as in 2024.
+    - {scheme: merge, params: {n_steps: 6, polynomial_order: 3, acc_threshold: 4000}}
     - {scheme: smooth, params: {median_filter: 5, gaussian_filter: 10}}
 
 kinematics:
