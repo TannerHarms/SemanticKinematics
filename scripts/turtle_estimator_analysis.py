@@ -190,6 +190,7 @@ def main() -> int:
     args = parser.parse_args()
 
     from lgr.flows.integration import (
+        coherent_vortices,
         compose_deformation,
         convex_vortices,
         ftle_from_F,
@@ -292,6 +293,20 @@ def main() -> int:
     print(f"convex vortices: {int(vortices['n_vortices'])} found, "
           f"{int(member.sum())} member tracers")
 
+    # Derivative-free cross-check: the geometric (level-set) formulation of
+    # the same Haller criterion, needing only the LAVD values. Agreement
+    # between the two formulations is evidence the detection reflects the
+    # flow rather than the machinery.
+    setfree = coherent_vortices(x0, results[winner]["lavd"],
+                                min_radius=args.min_radius)
+    member_setfree = setfree["label"] >= 0
+    both = member & member_setfree
+    either = member | member_setfree
+    agreement = float(both.sum() / either.sum()) if either.any() else 1.0
+    print(f"derivative-free cross-check: {int(setfree['n_vortices'])} "
+          f"vortices, {int(member_setfree.sum())} members; "
+          f"membership IoU vs jet-based = {agreement:.2f}")
+
     hulls = []
     from scipy.spatial import ConvexHull
 
@@ -342,6 +357,8 @@ def main() -> int:
         "vortex_label": vortices["label"],
         "vortex_is_core": vortices["is_core"],
         "n_vortices": vortices["n_vortices"],
+        "vortex_label_setfree": setfree["label"],
+        "vortex_agreement_iou": agreement,
         "sigma_f_mid": sigma_f, "sigma_ftle_mid": sigma_ftle,
         "n_hulls": len(hulls),
     }
