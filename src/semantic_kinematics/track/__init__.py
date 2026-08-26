@@ -11,6 +11,7 @@ preserves that ordering via each transform's ``space`` attribute).
 from semantic_kinematics.track import correlation as _correlation  # noqa: E402, F401
 from semantic_kinematics.track import merging as _merging  # noqa: E402, F401
 from semantic_kinematics.track import smoothing as _smoothing  # noqa: E402, F401
+from semantic_kinematics.track import stitching as _stitching  # noqa: E402, F401
 from semantic_kinematics.track.base import (
     Tracker,
     TrackTransform,

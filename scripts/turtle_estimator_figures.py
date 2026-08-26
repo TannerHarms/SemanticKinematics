@@ -32,6 +32,9 @@ def main() -> int:
     parser.add_argument("config", type=Path)
     parser.add_argument("board", type=Path)
     parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--t-ref", type=float, default=None,
+                        help="snapshot instant (s) for the vorticity map; "
+                             "default = window start")
     args = parser.parse_args()
 
     import cv2
@@ -83,15 +86,41 @@ def main() -> int:
                 f"t ∈ [{t0:.0f}, {t0 + window:.0f}] s, "
                 f"k = {int(board['k'])}")
 
-    plot_field_map(
-        x_field, board[f"{winner}__vort_mean"], calibration, flow_mask,
-        label=r"window-mean vorticity $\omega$ (1/s)", cmap="bwr",
-        clim=(-0.4, 0.4), vortex_mask=vortex_mask, ridge_mask=ridge_mask,
-        vortex_boundaries=hulls, highlight_positions=x0, flip_y=flip,
-        title=f"Vorticity — {subtitle}",
-        tracer_size=8.0,
-        out_path=out_dir / "hero_vorticity",
-    )
+    # Vorticity is instantaneous, so the map is a true snapshot: tracers
+    # alive across one frame pair, at their positions at that instant,
+    # colored by their instantaneous vorticity. A static map must never mix
+    # observation times — fragment chains would paint spurious dotted paths.
+    if "win_positions" in board:
+        win = board["win_positions"]
+        observed = board["win_observed"]
+        omega = board[f"{winner}__omega_full"]
+        n_steps = omega.shape[1]
+        j_ref = (0 if args.t_ref is None
+                 else int(np.clip(round((args.t_ref - t0) * fps), 0,
+                                  n_steps - 1)))
+        alive_ref = observed[:, j_ref] & observed[:, j_ref + 1]
+        x_snap = win[alive_ref, j_ref, :]
+        vort_snap = omega[alive_ref, j_ref]
+        t_ref = t0 + j_ref / fps
+        print(f"vorticity snapshot at t = {t_ref:.2f} s: "
+              f"{int(np.isfinite(vort_snap).sum())} tracers")
+        plot_field_map(
+            x_snap, vort_snap, calibration, flow_mask,
+            label=r"vorticity $\omega$ (1/s)", cmap="bwr",
+            clim=(-0.4, 0.4), vortex_mask=vortex_mask, ridge_mask=ridge_mask,
+            vortex_boundaries=hulls, highlight_positions=x0, flip_y=flip,
+            title=f"Vorticity at t = {t_ref:.1f} s — {subtitle}",
+            out_path=out_dir / "hero_vorticity",
+        )
+    else:  # older analysis files: window-mean fallback, mixed-time positions
+        plot_field_map(
+            x_field, board[f"{winner}__vort_mean"], calibration, flow_mask,
+            label=r"window-mean vorticity $\omega$ (1/s)", cmap="bwr",
+            clim=(-0.4, 0.4), vortex_mask=vortex_mask, ridge_mask=ridge_mask,
+            vortex_boundaries=hulls, highlight_positions=x0, flip_y=flip,
+            title=f"Vorticity — {subtitle}", tracer_size=8.0,
+            out_path=out_dir / "hero_vorticity",
+        )
 
     lavd = board[f"{winner}__lavd"]
     lavd_hi = float(np.nanpercentile(lavd[np.isfinite(lavd)], 98))

@@ -473,6 +473,10 @@ def main() -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "x0": x0, "x_field": x_field, "x_mid": x_mid,
+        # Full per-window kinematic record so the figures can render any
+        # single instant honestly (positions and per-pair vorticity are
+        # time-indexed; a static map must never mix observation times).
+        "win_positions": win, "win_observed": observed,
         "t0": f0 / fps, "window": args.window, "k": args.k, "fps": fps,
         "n_tracks": n_c, "n_field": n_all, "winner": winner,
         "heldout_medians": np.array([medians[c] for c in CANDIDATES]),
@@ -495,6 +499,7 @@ def main() -> int:
         payload[f"{name}__ftle"] = data["ftle"]
         payload[f"{name}__lavd"] = data["lavd"]
         payload[f"{name}__vort_mean"] = data["vort_mean"]
+        payload[f"{name}__omega_full"] = state["omega_full"]
         payload[f"{name}__valid_fine"] = state["alive_c"]
         payload[f"{name}__integrated_residual"] = state["integrated_residual_c"]
     for name in CANDIDATES:
