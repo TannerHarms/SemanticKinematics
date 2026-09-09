@@ -50,7 +50,13 @@ tracking:
     # {scheme: merge, params: {n_steps: 6, polynomial_order: 3,
     # acc_threshold: 4000}} for strict 2024 reproductions. Smoothing runs
     # in world space, after calibration, as in 2024.
-    - {scheme: stitch, params: {gap_max: 30, tol0: 4.0, tol_per_frame: 1.0, dv_max: 2.5}}
+    # dv_max was 2.5 px/frame, which exceeded the entire endpoint speed of
+    # 99% of fragments and so gated nothing; a genuinely continuous fragment
+    # changes velocity by 0.60 px/frame at the 99th percentile over a
+    # 30-frame lag. Tightening to 1.0 keeps a 1.7x margin and costs 39 of
+    # 9093 joins. tol_per_frame stays at 1.0: halving it drops ~160 joins
+    # and 6 full-window persisters for no measured gain in seam quality.
+    - {scheme: stitch, params: {gap_max: 30, tol0: 4.0, tol_per_frame: 1.0, dv_max: 1.0}}
     - {scheme: smooth, params: {median_filter: 5, gaussian_filter: 10}}
 
 kinematics:

@@ -125,6 +125,7 @@ class CalibrationModel:
                 track_id=t.track_id,
                 frames=t.frames,
                 positions=self.sensor_to_world(t.positions),
+                observed=t.observed,
             )
             for t in tracks
         ]

@@ -121,3 +121,47 @@ def test_tracks_round_trip(tmp_path: Path) -> None:
         assert np.allclose(orig.positions, back.positions)
     assert np.allclose(loaded_world.tracks[0].positions,
                        world.tracks[0].positions)
+
+
+def test_tracks_round_trip_carries_per_sample_provenance(tmp_path: Path) -> None:
+    frames = np.arange(6, dtype=np.int64)
+    observed = np.array([True, True, False, False, True, True])
+    sensor = TrackSet(
+        tracks=(Track(track_id=3, frames=frames,
+                      positions=np.column_stack([frames * 1.0, frames * 2.0]),
+                      observed=observed),
+                Track(track_id=4, frames=frames,
+                      positions=np.column_stack([frames * 3.0, frames * 4.0]))),
+        space="sensor", frame_rate=30.0, frame_range=(0, 5))
+    world = sensor.with_tracks(
+        [Track(track_id=t.track_id, frames=t.frames,
+               positions=t.positions * 0.01, observed=t.observed)
+         for t in sensor], space="world")
+    path = tmp_path / "tracks.parquet"
+    save_tracks(sensor, world, path)
+    loaded_sensor, loaded_world = load_tracks(path)
+    assert np.array_equal(loaded_sensor.tracks[0].observed_mask, observed)
+    assert np.array_equal(loaded_world.tracks[0].observed_mask, observed)
+    # A wholly observed track round-trips back to the None sentinel.
+    assert loaded_sensor.tracks[1].observed is None
+    assert loaded_sensor.tracks[0].n_interpolated == 2
+
+
+def test_tracks_load_without_the_observed_column(tmp_path: Path) -> None:
+    """Artifacts written before per-sample provenance still load."""
+    import pyarrow.parquet as pq
+
+    frames = np.arange(4, dtype=np.int64)
+    sensor = TrackSet(
+        tracks=(Track(track_id=1, frames=frames,
+                      positions=np.column_stack([frames * 1.0, frames * 2.0])),),
+        space="sensor", frame_rate=30.0, frame_range=(0, 3))
+    path = tmp_path / "tracks.parquet"
+    save_tracks(sensor, sensor.with_tracks(sensor.tracks, space="world"), path)
+    table = pq.read_table(path)
+    legacy = table.drop_columns(["observed"]).replace_schema_metadata(
+        table.schema.metadata)
+    pq.write_table(legacy, path)
+    loaded, _ = load_tracks(path)
+    assert loaded.tracks[0].observed is None
+    assert loaded.tracks[0].observed_mask.all()

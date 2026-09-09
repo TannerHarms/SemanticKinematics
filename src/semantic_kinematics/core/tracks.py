@@ -27,11 +27,19 @@ class Track:
     ``frames`` are global frame indices (int64, strictly increasing, gaps
     allowed); ``positions`` are ``(T, 2)`` float64 in the owning set's
     coordinate space.
+
+    ``observed`` marks which samples are measurements. The joining
+    transforms bridge a gap by interpolating positions the detector never
+    saw; without a flag those are indistinguishable downstream from real
+    detections, and an analysis that requires a tracer to be present at
+    every frame silently accepts invented ones. ``None`` means the whole
+    track is observed, which is what the tracker itself produces.
     """
 
     track_id: int
     frames: np.ndarray
     positions: np.ndarray
+    observed: np.ndarray | None = None
 
     def __post_init__(self) -> None:
         if self.frames.ndim != 1:
@@ -43,9 +51,26 @@ class Track:
             )
         if self.frames.size > 1 and not np.all(np.diff(self.frames) > 0):
             raise ValueError("frames must be strictly increasing")
+        if self.observed is not None and self.observed.shape != (self.frames.size,):
+            raise ValueError(
+                f"observed must be ({self.frames.size},), "
+                f"got {self.observed.shape}"
+            )
 
     def __len__(self) -> int:
         return int(self.frames.size)
+
+    @property
+    def observed_mask(self) -> np.ndarray:
+        """``observed`` with the ``None`` case expanded to all-True."""
+        if self.observed is None:
+            return np.ones(self.frames.size, dtype=bool)
+        return self.observed
+
+    @property
+    def n_interpolated(self) -> int:
+        """Samples a joining transform invented rather than measured."""
+        return int(self.frames.size - self.observed_mask.sum())
 
     @property
     def start_frame(self) -> int:

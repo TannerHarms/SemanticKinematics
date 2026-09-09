@@ -142,6 +142,7 @@ def save_tracks(sensor: TrackSet, world: TrackSet, path: Path) -> None:
     frames: list[int] = []
     xs: list[np.ndarray] = []
     ws: list[np.ndarray] = []
+    obs: list[np.ndarray] = []
     for ts, tw in zip(sensor, world, strict=True):
         if ts.track_id != tw.track_id or len(ts) != len(tw):
             raise ValueError(
@@ -152,8 +153,15 @@ def save_tracks(sensor: TrackSet, world: TrackSet, path: Path) -> None:
         frames.extend(ts.frames.tolist())
         xs.append(ts.positions)
         ws.append(tw.positions)
+        obs.append(ts.observed_mask)
     sensor_pos = np.vstack(xs) if xs else np.empty((0, 2))
     world_pos = np.vstack(ws) if ws else np.empty((0, 2))
+    observed = np.concatenate(obs) if obs else np.empty(0, dtype=bool)
+    # ``observed`` is written unconditionally but read defensively (see
+    # load_tracks): it is an additive column, so artifacts written before it
+    # existed still load. That is deliberate — IO_SCHEMA is hashed into
+    # *every* stage key, so bumping it would invalidate the cached detection
+    # stage as well, and re-detecting this dataset costs 15 hours.
     table = pa.table({
         "track_id": pa.array(ids, pa.int64()),
         "frame": pa.array(frames, pa.int64()),
@@ -161,6 +169,7 @@ def save_tracks(sensor: TrackSet, world: TrackSet, path: Path) -> None:
         "y_sensor": pa.array(sensor_pos[:, 1]),
         "x_world": pa.array(world_pos[:, 0]),
         "y_world": pa.array(world_pos[:, 1]),
+        "observed": pa.array(observed, pa.bool_()),
     }).replace_schema_metadata(_meta(
         io_schema=IO_SCHEMA,
         frame_rate=sensor.frame_rate,
@@ -177,6 +186,10 @@ def load_tracks(path: Path) -> tuple[TrackSet, TrackSet]:
     frames = table["frame"].to_numpy()
     columns = {name: table[name].to_numpy() for name in
                ("x_sensor", "y_sensor", "x_world", "y_world")}
+    # Additive column: artifacts written before per-sample provenance
+    # existed carry no "observed", and load as wholly observed.
+    all_observed = (table["observed"].to_numpy().astype(bool)
+                    if "observed" in table.column_names else None)
     sensor_tracks: list[Track] = []
     world_tracks: list[Track] = []
     # Preserve first-appearance order.
@@ -185,17 +198,23 @@ def load_tracks(path: Path) -> tuple[TrackSet, TrackSet]:
         sel = ids == track_id
         f = frames[sel]
         order = np.argsort(f)
+        observed = None
+        if all_observed is not None:
+            mask = all_observed[sel][order]
+            observed = None if mask.all() else mask
         sensor_tracks.append(Track(
             track_id=int(track_id), frames=f[order].astype(np.int64),
             positions=np.column_stack(
                 [columns["x_sensor"][sel][order], columns["y_sensor"][sel][order]]
             ),
+            observed=observed,
         ))
         world_tracks.append(Track(
             track_id=int(track_id), frames=f[order].astype(np.int64),
             positions=np.column_stack(
                 [columns["x_world"][sel][order], columns["y_world"][sel][order]]
             ),
+            observed=observed,
         ))
     frame_rate = float(meta["frame_rate"])
     frame_range = (int(meta["frame_range"][0]), int(meta["frame_range"][1]))

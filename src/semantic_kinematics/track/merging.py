@@ -146,8 +146,18 @@ def _evaluate_merge(
             best_gap_positions[1:-1],
             best_candidate.positions[1:],
         )).astype(np.float64)
+        # The ramp spans the junction inclusively: it overwrites the
+        # trajectory's own last sample and the candidate's first with
+        # interpolated values (the legacy off-by-one above), so none of
+        # that block is a measurement any more.
+        observed = np.concatenate((
+            traj.observed_mask[:-1],
+            np.zeros(gap + 1, dtype=bool),
+            best_candidate.observed_mask[1:],
+        ))
         merged = Track(
-            track_id=traj.track_id, frames=frames, positions=positions
+            track_id=traj.track_id, frames=frames, positions=positions,
+            observed=None if observed.all() else observed,
         )
         return merged, best_idx
     return None, -1
@@ -226,7 +236,12 @@ class MergeTransform(TrackTransform):
             list(tracks), cfg.n_steps, cfg.polynomial_order,
             cfg.acc_threshold, dt, legacy_fit_window=cfg.legacy_fit_window,
         )
+        filled = sum(t.n_interpolated for t in merged)
+        total = sum(len(t) for t in merged)
         logger.info(
-            "merge: %d tracks in, %d tracks out", len(tracks), len(merged)
+            "merge: %d tracks in, %d tracks out; %d of %d samples are "
+            "interpolated junction fill (%.1f%%), flagged observed=False",
+            len(tracks), len(merged), filled, total,
+            100.0 * filled / max(total, 1),
         )
         return tracks.with_tracks(merged)

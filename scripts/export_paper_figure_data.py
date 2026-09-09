@@ -179,7 +179,13 @@ def main() -> int:
         np.full(len(t), t.track_id, dtype=np.int64) for t in world])
     track_frame = np.concatenate([t.frames for t in world])
     track_xy = np.vstack([t.positions for t in world])
-    print(f"{len(world)} world tracks, {len(track_id)} samples")
+    # Per-sample provenance: False where the stitcher bridged a gap by
+    # interpolation. Without it, an analysis selecting tracers "present at
+    # every frame" cannot tell a measured persister from a constructed one.
+    track_observed = np.concatenate([t.observed_mask for t in world])
+    filled = int((~track_observed).sum())
+    print(f"{len(world)} world tracks, {len(track_id)} samples, "
+          f"{filled} interpolated ({100.0 * filled / len(track_id):.1f}%)")
 
     flow_mask = cv2.imread(str(config.visualization.flow_mask),
                            cv2.IMREAD_GRAYSCALE) > 0
@@ -202,7 +208,7 @@ def main() -> int:
     alive0 = observed[:, 0] & observed[:, 1]
     payload = {
         "track_id": track_id, "track_frame": track_frame,
-        "track_xy": track_xy,
+        "track_xy": track_xy, "track_observed": track_observed,
         "flow_mask": flow_mask.astype(np.uint8),
         "homography": np.array(config.calibration.homography_matrix,
                                dtype=np.float64),
