@@ -6,7 +6,7 @@ grabs, then paint each surviving mask in the particle's metric color. This
 module ports exactly that flow but receives a *ready* SAM model/predictor —
 building and downloading checkpoints belongs to the model registry, and
 ``segment_anything`` itself is imported lazily so the base install (without
-the ``sam`` extra) can import and use every other renderer.
+Segment Anything) can import and use every other renderer.
 """
 
 from __future__ import annotations
@@ -27,8 +27,9 @@ __all__ = ["apply_sam_overlay", "make_predictor", "predict_point_mask"]
 logger = logging.getLogger("semantic_kinematics.viz")
 
 _SAM_INSTALL_HINT = (
-    "segment_anything is not installed; SAM mask overlays need the sam "
-    'extra: pip install "semantic-kinematics[sam]"'
+    "segment_anything is not installed; SAM mask overlays need it installed "
+    "separately: pip install "
+    "git+https://github.com/facebookresearch/segment-anything.git"
 )
 
 

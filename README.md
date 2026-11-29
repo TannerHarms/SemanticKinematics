@@ -6,8 +6,10 @@ Lagrangian flow features (vorticity, FTLE, LAVD, and more) from the tracked
 group using [Lagrangian Gradient Regression (LGR)](https://github.com/TannerHarms/Lagrangian-Gradient-Regression).
 
 This is the software behind Harms, Brunton & McKeon,
-*Estimating Dynamic Flow Features in Groups of Tracked Objects*
-(Physica D, 2026; [arXiv:2408.16190](https://arxiv.org/abs/2408.16190)).
+*Semantic kinematic analysis from groups of tracked objects*
+(Physica D **496**, 135335, 2026;
+[doi:10.1016/j.physd.2026.135335](https://doi.org/10.1016/j.physd.2026.135335);
+preprint [arXiv:2408.16190](https://arxiv.org/abs/2408.16190)).
 
 ```text
 video ──> detect (tiled Mask R-CNN) ──> track (cross-correlation) ──> calibrate
@@ -22,7 +24,8 @@ detection/tracking schemes are pluggable registries — a custom detector is
 ## Status
 
 Modernized from the original research code (kept verbatim under `legacy/`
-until the parity review completes). Interfaces may shift until v0.1.0.
+until the parity review completes). This is an alpha release: interfaces may
+still change.
 
 ## Installation
 
@@ -34,12 +37,20 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
 # ... or CPU-only
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 
-pip install -e .            # from a clone (not yet on PyPI)
-pip install -e ".[sam]"     # optional: SAM-based render overlays (2.45 GB checkpoint)
+pip install semantic-kinematics
 ```
 
-The `lgr` dependency installs from GitHub automatically (it is not on PyPI —
-the PyPI package named `lgr` is an unrelated library).
+This also installs [Lagrangian Gradient Regression](https://github.com/TannerHarms/Lagrangian-Gradient-Regression)
+(`lagrangian-gradient-regression` on PyPI, imported as `lgr`).
+
+The SAM-based render overlays are optional. They need Meta's Segment Anything,
+which Meta does not publish on PyPI, and a 2.45 GB checkpoint:
+
+```bash
+pip install "segment-anything @ git+https://github.com/facebookresearch/segment-anything.git@dca509fe793f601edb92606367a655c15ac00fdf"
+```
+
+To work on the package itself, clone the repository and run `pip install -e ".[dev]"`.
 
 ## Quickstart
 
@@ -67,8 +78,8 @@ a local cache and SHA256-verified. `semkin models list` shows cache status.
 
 Each registry entry pins the training-time inference settings
 (`builder_kwargs`) recovered from the original models — reproducing them is
-part of reproducing the paper. See [docs/models.md](docs/models.md) and
-[docs/specs/model_registry.md](docs/specs/model_registry.md).
+part of reproducing the paper. See [docs/models.md](https://github.com/TannerHarms/SemanticKinematics/blob/main/docs/models.md) and
+[docs/specs/model_registry.md](https://github.com/TannerHarms/SemanticKinematics/blob/main/docs/specs/model_registry.md).
 
 ## Data and outputs
 
@@ -76,7 +87,7 @@ part of reproducing the paper. See [docs/models.md](docs/models.md) and
   training frames (`data/annotations/turtle_ponds/`). Nothing bigger enters
   git (enforced by a test).
 - Outputs: `artifacts/<run>/<stage>/<key>/` with a manifest per stage; see
-  [docs/specs/pipeline_stages.md](docs/specs/pipeline_stages.md).
+  [docs/specs/pipeline_stages.md](https://github.com/TannerHarms/SemanticKinematics/blob/main/docs/specs/pipeline_stages.md).
 - Model cache: `platformdirs.user_cache_dir("semantic_kinematics")` —
   `%LOCALAPPDATA%\semantic_kinematics\semantic_kinematics\Cache` on Windows,
   `~/.cache/semantic_kinematics` on Linux; override `SEMKIN_CACHE_DIR`.
@@ -89,7 +100,7 @@ pytest              # fast suite: unit tests + synthetic end-to-end pipeline
 pytest --runslow    # adds real model inference (needs cached models)
 ```
 
-See [docs/specs/testing.md](docs/specs/testing.md).
+See [docs/specs/testing.md](https://github.com/TannerHarms/SemanticKinematics/blob/main/docs/specs/testing.md).
 
 ## Development
 
@@ -101,12 +112,12 @@ scripts\dev_setup.ps1              # or -Torch cpu
 
 Point your IDE at `%LOCALAPPDATA%\venvs\semkin\Scripts\python.exe`.
 Lint with `ruff check src tests examples`. House conventions mirror the lgr
-repo; see [docs/specs/index.md](docs/specs/index.md).
+repo; see [docs/specs/index.md](https://github.com/TannerHarms/SemanticKinematics/blob/main/docs/specs/index.md).
 
 ## Citation
 
-See [CITATION.cff](CITATION.cff).
+See [CITATION.cff](https://github.com/TannerHarms/SemanticKinematics/blob/main/CITATION.cff).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](https://github.com/TannerHarms/SemanticKinematics/blob/main/LICENSE).

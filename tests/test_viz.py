@@ -207,13 +207,13 @@ def test_auto_clim_matches_legacy_statistics() -> None:
 
 
 # --------------------------------------------------------------------------- #
-# sam extra
+# SAM (installed separately)
 # --------------------------------------------------------------------------- #
 
 
 @pytest.mark.skipif(HAS_SAM, reason="segment_anything is installed")
-def test_sam_missing_import_error_points_at_extra() -> None:
+def test_sam_missing_import_error_says_how_to_install() -> None:
     from semantic_kinematics.viz.sam_overlay import make_predictor
 
-    with pytest.raises(ImportError, match=r"semantic-kinematics\[sam\]"):
+    with pytest.raises(ImportError, match=r"segment-anything\.git"):
         make_predictor(object(), np.zeros((4, 4, 3), dtype=np.uint8))

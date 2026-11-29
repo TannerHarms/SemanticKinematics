@@ -9,7 +9,7 @@ repository-code: "https://github.com/TannerHarms/SemanticKinematics"
 license: MIT
 preferred-citation:
   type: article
-  title: "Estimating Dynamic Flow Features in Groups of Tracked Objects"
+  title: "Semantic kinematic analysis from groups of tracked objects"
   authors:
     - family-names: Harms
       given-names: Tanner D.
@@ -19,9 +19,12 @@ preferred-citation:
       given-names: Beverley J.
   journal: "Physica D: Nonlinear Phenomena"
   year: 2026
-  # TODO: add volume, pages, and the journal DOI at publication time.
+  volume: 496
+  start: 135335
+  doi: "10.1016/j.physd.2026.135335"
   identifiers:
     - type: doi
       value: "10.48550/arXiv.2408.16190"
+      description: "arXiv preprint"
     - type: other
       value: "arXiv:2408.16190"

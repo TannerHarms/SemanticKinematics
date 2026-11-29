@@ -38,19 +38,15 @@ dependencies = [
     "platformdirs>=3.0",
     "tqdm>=4.65",
     "typer>=0.9",
-    # lgr is not on PyPI, and the PyPI name `lgr` belongs to an unrelated
-    # ICANN library, so this must stay a direct git reference. The SHA is the
-    # pushed tip of feature/nonlinear-lgr; re-pin to a release tag before
-    # publishing this package.
-    "lgr @ git+https://github.com/TannerHarms/Lagrangian-Gradient-Regression.git@2d8d8246e1658f310a0979c882500149ebec611d",
+    # Lagrangian Gradient Regression, imported as `lgr`. The PyPI project that
+    # is itself named `lgr` is an unrelated library.
+    "lagrangian-gradient-regression>=0.1.0",
 ]
 
 [project.optional-dependencies]
-sam = [
-    # Official Segment Anything, pinned by commit (the upstream repo is
-    # effectively frozen). The PyPI package `segment_anything` is not Meta's.
-    "segment-anything @ git+https://github.com/facebookresearch/segment-anything.git@dca509fe793f601edb92606367a655c15ac00fdf",
-]
+# There is no `sam` extra: Meta's Segment Anything is not published on PyPI by
+# Meta, and PyPI does not accept a package whose metadata points at a git URL.
+# The SAM overlays need it installed separately; see the README.
 dev = ["pytest>=7", "pytest-cov", "ruff"]
 
 [project.scripts]
@@ -58,18 +54,17 @@ semkin = "semantic_kinematics.cli:main"
 
 [project.urls]
 Repository = "https://github.com/TannerHarms/SemanticKinematics"
-Paper = "https://arxiv.org/abs/2408.16190"
+Paper = "https://doi.org/10.1016/j.physd.2026.135335"
 LGR = "https://github.com/TannerHarms/Lagrangian-Gradient-Regression"
+Issues = "https://github.com/TannerHarms/SemanticKinematics/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/semantic_kinematics"]
 
+# The source distribution carries the package and its tests. The fixture videos,
+# annotations, docs and legacy code stay in the repository.
 [tool.hatch.build.targets.sdist]
-exclude = ["data", "legacy", "docs", "examples"]
-
-[tool.hatch.metadata]
-# Required for the direct git references above.
-allow-direct-references = true
+include = ["src/semantic_kinematics", "tests", "README.md", "LICENSE", "CITATION.cff", "pyproject.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

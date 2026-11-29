@@ -90,13 +90,14 @@ def build_maskrcnn(
 
 
 def build_sam(checkpoint_path: Path | str, model_type: str = "vit_h", *, device=None):
-    """A SAM model from the official segment-anything package (optional extra)."""
+    """A SAM model from the official segment-anything package (installed separately)."""
     try:
         from segment_anything import sam_model_registry
     except ImportError as err:
         raise ImportError(
-            "SAM support needs the optional extra: "
-            "pip install 'semantic-kinematics[sam]'"
+            "SAM support needs Meta's segment-anything package, which is "
+            "installed separately: pip install "
+            "git+https://github.com/facebookresearch/segment-anything.git"
         ) from err
     sam = sam_model_registry[model_type](checkpoint=str(checkpoint_path))
     if device is not None:

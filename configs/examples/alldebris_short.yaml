@@ -73,7 +73,7 @@ kinematics:
   legacy_vorticity_sign: true
 
 visualization:
-  # sam_masks needs the [sam] extra and a 2.45 GB checkpoint; the default
+  # sam_masks needs segment-anything installed (see the README) and a 2.45 GB checkpoint; the default
   # render uses dot markers instead. To enable: add sam_masks to renderers.
   sam: {name: sam_vit_h}
   mask_size_threshold: 10000
