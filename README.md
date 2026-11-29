@@ -29,7 +29,7 @@ still change.
 
 ## Installation
 
-Python >= 3.10. Install torch first so you control the CUDA/CPU choice:
+Python >= 3.12. Install torch first so you control the CUDA/CPU choice:
 
 ```bash
 # CUDA (pick the index matching your driver) ...
